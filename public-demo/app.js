@@ -68,7 +68,7 @@ function updateSync(f) {
     if (!badge) return
     const mode = f?.state || 'Offline'
     badge.className = 'pill ' + (mode === 'Synced' ? 'Rescued' : ['Offline', 'Failed'].includes(mode) ? 'RTO' : 'Pending')
-    badge.textContent = 'TMS · ' + mode
+    badge.textContent = (data.readOnlyTms ? 'Training TMS · Read only · ' : 'TMS · ') + mode
     badge.title = f?.updated ? 'Last successful import ' + stamp(f.updated, { dateStyle: 'short', timeStyle: 'medium' }) : 'Waiting for a completed import'
     if ($('#syncSetting')) $('#syncSetting').textContent = mode
     if ($('#opsLast')) $('#opsLast').textContent = (f?.updated ? 'Last import ' + short(f.updated) + ' · ' + clock(f.updated) : 'Waiting for first import') + (mode === 'Syncing' ? ' · ' + fmt(f.count) + ' scanned' : '')
@@ -268,7 +268,7 @@ function drawFeed(){
             esc(reasons[x.reason]||x.reason),`${short(date)}<small>${clock(date)} · #${esc(x.attempt)}</small>`,
             `<span class="pill ${style}">${label}</span>`,
             `${esc(result)}<small>NDR ${closed?'closed':'open'}${x.stale?' · verification pending':''}</small>`,
-            x.chat?`<button class="mini" data-chat="${esc(x.chat)}" onclick="go(2,this.dataset.chat)">View Chat</button>`:closed||!x.id?'—':`<button class="mini" data-ndr="${esc(x.id)}" onclick="startOutreach(this)">Trigger AI Outreach</button>`]
+            data.readOnlyTms?'Read only':x.chat?`<button class="mini" data-chat="${esc(x.chat)}" onclick="go(2,this.dataset.chat)">View Chat</button>`:closed||!x.id?'—':`<button class="mini" data-ndr="${esc(x.id)}" onclick="startOutreach(this)">Trigger AI Outreach</button>`]
     })) + `<div class="between bottom"><span>${fmt(feedMatches.length)} records · Page ${feedPage+1} of ${pages}</span><div class="tools"><button class="mini" onclick="feedPage--;drawFeed()" ${feedPage?'':'disabled'}>Previous</button><button class="mini" onclick="feedPage++;drawFeed()" ${feedPage+1>=pages?'disabled':''}>Next</button></div></div>`
 }
 function exportFeed() {

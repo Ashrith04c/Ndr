@@ -1,4 +1,4 @@
-import httpx,time,json
+import httpx,time,json,os
 from urllib.parse import quote
 from .store import digest
 from . import audit, verification
@@ -12,6 +12,8 @@ class TMS:
         self.http=http or httpx.Client(timeout=10)
         self.headers={'Authorization':'Bearer '+key}
     def request(self,path,payload=None,idem=None):
+        if os.getenv('RENDER_EXTERNAL_URL') and payload is not None:
+            raise RuntimeError('Public training sandbox is read-only')
         headers=dict(self.headers)
         if idem:headers['Idempotency-Key']=idem
         op=('POST '+path.split('/')[-1] if payload is not None else

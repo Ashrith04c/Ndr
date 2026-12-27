@@ -1,4 +1,5 @@
 import os,hmac,json,time,threading,subprocess
+from urllib.parse import urlsplit
 from contextlib import asynccontextmanager
 from pathlib import Path
 from dotenv import load_dotenv
@@ -35,9 +36,27 @@ async def lifetime(app):
     finally:
         done.set()
 app=FastAPI(lifespan=lifetime,docs_url=None,redoc_url=None,openapi_url=None)
+public_url = os.getenv('RENDER_EXTERNAL_URL','').rstrip('/')
+@app.get('/healthz')
+def health():
+    return PlainTextResponse('ok')
+
 @app.middleware('http')
 async def guard(req,call_next):
-    if req.url.path!='/webhooks/whatsapp':
+    if public_url:
+        if req.url.path == '/healthz' and req.method == 'GET':
+            return await call_next(req)
+        if req.headers.get('host','').lower() != urlsplit(public_url).netloc.lower():
+            return Response(status_code=403)
+        if req.headers.get('origin',public_url) != public_url:
+            return Response(status_code=403)
+        if req.method == 'POST' and req.headers.get('content-type','').split(';')[0] != 'application/json':
+            return Response(status_code=415)
+        if req.url.path.startswith(('/webhooks/', '/api/eval/')):
+            return Response(status_code=404)
+        if req.url.path.startswith('/tms/') and req.method != 'GET' and req.url.path != '/tms/feed':
+            return JSONResponse({'detail':'Read-only training sandbox'},status_code=403)
+    elif req.url.path!='/webhooks/whatsapp':
         host=req.headers.get('host','')
         if host.split(':')[0] not in ('localhost','127.0.0.1','testserver'):return Response(status_code=403)
         if req.headers.get('origin') and req.headers['origin']!='http://'+host:return Response(status_code=403)
@@ -179,6 +198,8 @@ async def legacy(path:str,request:Request):
     if not res.is_success:raise HTTPException(404)
     if not path:
         data=await asyncio.to_thread(bridge.summary,desk.db,res.json())
+        if public_url:
+            data.update(hosted=True,readOnlyTms=True)
         if desk.live:
             data['tmsFeed']=feed.status()
             chats=await asyncio.to_thread(desk_chat.listing,desk)
@@ -214,7 +235,8 @@ def chat_message(sid:str,body:dict):
 @app.api_route('/tms/feed',methods=['GET','POST'])
 def shipment_feed(request:Request):
     if not desk.live:raise HTTPException(503,'TMS key missing')
-    if request.method=='POST':feed.refresh()
+    if request.method=='POST' and (not public_url or time.time() >= feed.next_run - feed.interval + 15):
+        feed.refresh()
     return desk_chat.overlay(desk,feed)
 
 @app.post('/config')
