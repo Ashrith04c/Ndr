@@ -1,0 +1,25 @@
+{
+  "name": "dellivery-ndr",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "npm run build:demo && node local.js",
+    "test": "node --test test.js",
+    "sandbox": "node server.js --sandbox",
+    "demo": "node local.js",
+    "build:demo": "cd public-demo && node build.js",
+    "test:agent": "npm run build:demo && node agent-test.js",
+    "check:ai": "npm run build:demo && node agent-test.js --live",
+    "build:ui": "tsc -p tsconfig.json",
+    "build": "npm run build:ui && npm run build:demo",
+    "desk": "npm run build && python launch.py",
+    "test:browser": "playwright test"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "typescript": "^5.9.3"
+  }
+}

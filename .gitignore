@@ -1,0 +1,14 @@
+.tms-key
+*.sqlite*
+.env
+*.log
+
+
+.tms-graph-key
+node_modules/
+.venv/
+__pycache__/
+.pytest_cache/
+*.zip
+*.tgz
+test-results/

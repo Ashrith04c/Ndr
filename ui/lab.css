@@ -1,0 +1,31 @@
+.labgrid{display:grid;grid-template-columns:25% 51% 24%;height:calc(100vh - 240px);min-height:670px}
+.labgrid section{min-width:0;overflow:auto;padding:18px}
+.labsetup,.labstate{display:flex;flex-direction:column;gap:12px}
+.labsetup label:not(.tools){display:grid;gap:4px;font-size:14px;color:var(--muted)}
+.labsetup>*{flex:none}.labsetup select,.labsetup input:not([type=checkbox]){width:100%;min-width:0}
+.labsetup button,.labchat button{font-size:14px;white-space:normal}
+.labgrid .labchat{display:flex;flex-direction:column;padding:0;border-inline:1px solid var(--line)}
+#chatlog{flex:1;overflow:auto;padding:1rem;background:#efeae2}
+#chatlog .bubble{white-space:pre-wrap;margin:.6rem 0;padding:.75rem 1rem;border-radius:4px 14px 14px;width:fit-content;max-width:88%}
+#chatlog .Customer{margin-left:auto;background:#d9fdd3;border-radius:14px 4px 14px 14px}
+#typing:not(:empty),#actionsLab:not(:empty),#labForm{padding:12px}
+#actionsLab button{color:#046454;border-color:#b7dfd4}
+#labForm{flex-wrap:nowrap;background:var(--bg)}#sayLab{flex:1}
+#ops>div{padding:.62rem 0;border-bottom:1px solid var(--line)}
+#ops code{color:var(--ink);margin-top:4px}
+#ops small,.scoregrid small{text-transform:capitalize}
+#waPanel,#scores>article{margin-top:20px}
+.labgrid pre,#scores pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.scoregrid,.breakdowns{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px;margin-bottom:20px}
+.scoregrid article{padding:18px}.scoregrid strong{display:block;font-size:1.5rem;margin-top:6px}
+.breakdowns{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+#scores article h2{padding:16px}#scores th,#scores td{padding:10px;font-size:14px;overflow-wrap:anywhere}
+.breakdowns article{overflow:auto}#scores a{padding:10px 14px;border-radius:8px;color:#fff;text-decoration:none;background:var(--ink)}
+#scores details{padding:16px 20px;border-top:1px solid var(--line)}summary{cursor:pointer}
+@media(max-width:1100px){.labgrid{grid-template-columns:34% 66%;height:auto}.labgrid section{max-height:680px}.labgrid .labchat{height:680px}.labstate{grid-column:1/-1}#ops{display:grid;gap:15px;grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:680px){.labgrid{display:block}#ops{grid-template-columns:repeat(2,minmax(0,1fr))}.labgrid .labchat{height:560px}.labsetup select{max-width:100%}}
+
+#page>.bar .primary{color:white}.labgrid .primary{color:white} #waPanel button{margin-top:12px}
+
+@media(max-width:900px){aside nav{display:flex;overflow-x:auto;gap:.5rem}aside nav button{flex:0 0 auto;min-width:max-content}aside.compact nav,body.compact nav{display:none}}
+@media(max-width:680px){.labgrid .labsetup{max-height:none}.labgrid .labstate{max-height:none}.labsetup hr{width:100%}}

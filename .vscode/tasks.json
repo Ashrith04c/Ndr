@@ -1,0 +1,19 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "NDR: start",
+      "type": "shell",
+      "command": ".\\start.cmd",
+      "problemMatcher": [],
+      "group": "build"
+    },
+    {
+      "label": "NDR: test",
+      "type": "shell",
+      "command": ".\\test.cmd",
+      "problemMatcher": [],
+      "group": "test"
+    }
+  ]
+}

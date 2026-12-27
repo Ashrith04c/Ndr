@@ -1,0 +1,15 @@
+.env*
+.tms*
+**/.git
+node_modules
+.venv
+*.sqlite*
+**/__pycache__/
+**/dist/
+reports
+*.tar.gz
+*.zip
+*.tgz
+.agent*
+test-results
+

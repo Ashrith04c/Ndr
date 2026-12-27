@@ -1,0 +1,40 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: rescue
+      POSTGRES_USER: rescue
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-local-demo-only}
+    ports: ["127.0.0.1:55439:5432"]
+    volumes: [rescue_pg:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD","pg_isready","-U","rescue"]
+      interval: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server","--appendonly","yes"]
+    ports: ["127.0.0.1:56389:6379"]
+    volumes: [rescue_queue:/data]
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 3s
+      retries: 20
+  desk:
+    build: .
+    env_file: .env
+    environment:
+      DESK_HOST: 0.0.0.0
+      DATABASE_URL: postgresql://rescue:${DB_PASSWORD:-local-demo-only}@postgres:5432/rescue
+      REDIS_URL: redis://redis:6379/0
+    ports: ["127.0.0.1:3182:3182"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    volumes: [rescue_local:/state]
+volumes:
+  rescue_pg:
+  rescue_queue:
+  rescue_local:
+
+

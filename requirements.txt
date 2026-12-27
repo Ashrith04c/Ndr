@@ -1,0 +1,10 @@
+langgraph>=1.0,<2
+pydantic>=2.12,<3
+fastapi>=0.120,<1
+uvicorn>=0.37,<1
+redis>=6,<9
+pg8000>=1.31,<2
+httpx>=0.28,<1
+python-dotenv>=1,<2
+pytest>=8,<10
+tzdata
