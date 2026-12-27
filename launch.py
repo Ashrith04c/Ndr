@@ -16,6 +16,11 @@ if __name__=='__main__':
         for key in ('AGENT_API_KEY','WHATSAPP_ENABLED','ENABLE_EVAL','DATABASE_URL','REDIS_URL'):
             os.environ[key] = ''
         os.environ['TMS_KEY'] = os.environ.pop('RENDER_SANDBOX_TMS_KEY', '')
+        from hashlib import sha256
+        os.environ['TRAINING_TENANT'] = sha256(os.environ['TMS_KEY'].encode()).hexdigest()
+        if os.environ['TMS_KEY'] and os.getenv('PUBLIC_TRAINING_EDITS') == 'true':
+            os.environ['AGENT_API_KEY'] = os.environ.pop('TRAINING_CHAT_API_KEY', '')
+            os.environ['AI_MODEL'] = 'nvidia/nemotron-3.5-lightning:free'
         os.environ.update(DEMO_DB='/tmp/reference.sqlite', AGENT_DB='/tmp/agent.sqlite')
     if port == 3181 or listening(port):raise SystemExit(f'Desk port {port} is unavailable')
     child=None
@@ -24,6 +29,8 @@ if __name__=='__main__':
             child_env = os.environ.copy()
             if public_url:
                 child_env.pop('TMS_KEY', None)
+                child_env.pop('AGENT_API_KEY', None)
+                child_env.pop('TRAINING_CHAT_API_KEY', None)
             child=subprocess.Popen(['node','local.js'],env=child_env)
             for _ in range(100):
                 if listening(3181):break

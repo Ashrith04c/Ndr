@@ -249,8 +249,8 @@ function feedStatus(x){
     if(/needs agent|agent|review/i.test(chat))return ['Needs agent','Pending']
     if(/reattempt_scheduled|delivered/i.test(tms)||/rescued/i.test(chat))return ['Rescued','Rescued']
     if(x.state!=='closed' && (/awaiting reattempt/i.test(chat)||/address updated/i.test(write)))return ['Awaiting reattempt','Pending']
-    if(x.chat)return ['Waiting','Contacted']
-    return x.state==='closed'?['Closed','']:['Open','Pending']
+    if(x.chat)return ['Contacted','Contacted']
+    return x.state==='closed'?['Closed','']:['Pending','Pending']
 }
 function drawFeed(){
     const term=feedQuery.toLowerCase().trim()

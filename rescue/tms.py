@@ -4,6 +4,10 @@ from .store import digest
 from . import audit, verification
 BASE='https://d2fx6o52qv8n2b.cloudfront.net/v1/'
 PATH={'address_update':'address','reattempt':'reattempt','prepaid':'payment-mode','rto':'rto','opt_out':'opt-out'}
+def public_training_edits():
+    return bool(os.getenv('RENDER_EXTERNAL_URL') and os.getenv('PUBLIC_TRAINING_EDITS') == 'true'
+                and os.getenv('TMS_KEY') and os.getenv('TRAINING_TENANT') == digest(os.environ['TMS_KEY']))
+
 class TMS:
     def __init__(self,key,store,http=None):
         if not key:raise ValueError('Missing TMS credentials')
@@ -12,7 +16,10 @@ class TMS:
         self.http=http or httpx.Client(timeout=10)
         self.headers={'Authorization':'Bearer '+key}
     def request(self,path,payload=None,idem=None):
-        if os.getenv('RENDER_EXTERNAL_URL') and payload is not None and not os.getenv('SANDBOX_EDITOR_SHA256'):
+        if os.getenv('RENDER_EXTERNAL_URL') and payload is not None and not (
+            os.getenv('SANDBOX_EDITOR_SHA256') or
+            (public_training_edits() and self.tenant == os.getenv('TRAINING_TENANT'))
+        ):
             raise RuntimeError('Public training sandbox is read-only')
         headers=dict(self.headers)
         if idem:headers['Idempotency-Key']=idem

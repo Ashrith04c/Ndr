@@ -14,7 +14,7 @@ from . import evaluation as ev,whatsapp as wa,graph
 from .messages import LANGS,REASONS
 from .store import Store
 from .service import Desk,public
-from .tms import TMS
+from .tms import TMS, public_training_edits
 
 def make_db():
     return Store(os.getenv('DATABASE_URL'),os.getenv('REDIS_URL'),os.getenv('AGENT_DB','agent.sqlite'))
@@ -42,7 +42,7 @@ editor_sessions = {}
 editor_cookie = '__Host-ndr-editor'
 
 def can_edit(req):
-    return not public_url or bool(editor_hash and
+    return not public_url or public_training_edits() or bool(editor_hash and
         editor_sessions.get(req.cookies.get(editor_cookie,''),0)>time.monotonic())
 
 @app.post('/sandbox/access')
@@ -226,7 +226,8 @@ async def legacy(path:str,request:Request):
     if not path:
         data=await asyncio.to_thread(bridge.summary,desk.db,res.json())
         if public_url:
-            data.update(hosted=True,readOnlyTms=not can_edit(request),editorEnabled=bool(editor_hash))
+            data.update(hosted=True,readOnlyTms=not can_edit(request),
+                        editorEnabled=bool(editor_hash) and not public_training_edits())
         if desk.live:
             data['tmsFeed']=feed.status()
             chats=await asyncio.to_thread(desk_chat.listing,desk)
