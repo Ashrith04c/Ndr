@@ -17,6 +17,21 @@ When a cash-on-delivery shipment fails, the courier records a non-delivery repor
 
 The shipment, chat and timeline screenshots use synthetic browser fixtures for privacy. Overview and Analytics show aggregate training data. See [sandbox verification results](docs/results.md) for recorded write-back tests.
 
+## Start the demo
+
+**Already have the code?** Open the project folder in VS Code, choose **Terminal → New Terminal** and use PowerShell. For a fresh checkout, follow [Run locally](#run-locally) first.
+
+| What you want to show | Run from the project folder | Open |
+|---|---|---|
+| Public training dashboard | No installation | [Render demo](https://redeliver-app.onrender.com/) |
+| Seven-screen demo with 2,000 sample records and no required API keys | `npm run dev` with Node.js 24 | [localhost · 3181](http://127.0.0.1:3181/) |
+| Full Windows desk with Chat Simulator, Evaluation Lab and optional TMS sync | `.\start.cmd` with Node.js 24 and Python 3.13 | [localhost · 3182](http://127.0.0.1:3182/) |
+| Full desk with PostgreSQL and Redis | [Docker Compose instructions](#run-locally) | [localhost · 3182](http://127.0.0.1:3182/) |
+
+**For a presentation, start the full desk once.** It launches the internal Node server on 3181 automatically. Open **3182**. When a TMS feed is connected, choose **NDR Management → Demo data** to practice with simulated shipments. Choose **View TMS shipments** to return. In **Live Conversations**, use **Demo chats** or **TMS chats**. Without a TMS key, the sample dashboard opens by default.
+
+For a quick, repeatable presentation, open **Chat Simulator → Load Sample Conversation → Replay full → Compare**. Then open **Evaluation Lab → Run offline** for all 300 cases. Neither action needs a courier write. See the [screen-by-screen demo guide](DEMO.md) for sample messages, troubleshooting and verification steps.
+
 ## Try the workflow
 
 1. Open **NDR Management → Open**. The first import can take several minutes. **New** shows open cases detected after the initial import within the past 24 hours. An empty New tab can coexist with a healthy sync.
