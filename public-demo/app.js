@@ -68,7 +68,7 @@ function updateSync(f) {
     if (!badge) return
     const mode = f?.state || 'Offline'
     badge.className = 'pill ' + (mode === 'Synced' ? 'Rescued' : ['Offline', 'Failed'].includes(mode) ? 'RTO' : 'Pending')
-    badge.textContent = (data.readOnlyTms ? 'Training TMS · Read only · ' : 'TMS · ') + mode
+    badge.textContent = (data.readOnlyTms ? 'Training TMS · Read only · ' : data.hosted ? 'Shared sandbox · ' : 'TMS · ') + mode
     badge.title = f?.updated ? 'Last successful import ' + stamp(f.updated, { dateStyle: 'short', timeStyle: 'medium' }) : 'Waiting for a completed import'
     if ($('#syncSetting')) $('#syncSetting').textContent = mode
     if ($('#opsLast')) $('#opsLast').textContent = (f?.updated ? 'Last import ' + short(f.updated) + ' · ' + clock(f.updated) : 'Waiting for first import') + (mode === 'Syncing' ? ' · ' + fmt(f.count) + ' scanned' : '')
@@ -179,7 +179,7 @@ async function deskOpen(id, body) {
         inbox()
         $('nav em').textContent = rows.filter(active).length
         $('.groups').innerHTML = ['All', 'AI Active', 'Escalated'].map((label, i) => `<button class="${chatFilter === i ? 'primary' : ''}" onclick="chatFilter=${i};chatId='';chatPage=0;chats()">${label} (${rows.filter(groups[i]).length})</button>`).join('')
-        const agent = c.takeover, editable = active(c)
+        const agent = c.takeover, editable = active(c) && !data.readOnlyTms
         const buttons = c.options.map(o => `<button type="button" class="mini" data-option="${esc(o.id)}" onclick="deskAction('message','',this.dataset.option)">${esc(o.label)}</button>`).join('')
         const pending = c.pending || c.result || (c.requested ? { action: c.requested.action, body: Object.fromEntries(Object.entries(c.requested).filter(([k]) => !['action', 'day_offset'].includes(k))) } : null)
         const details = pending ? [pending.action.replaceAll('_', ' '), ...Object.values(pending.body)].join(' · ') : 'No preference yet'
@@ -275,9 +275,20 @@ function exportFeed() {
     downloadCSV([['AWB', 'NDR', 'Brand', 'Reason', 'NDR state', 'Last known status', 'COD', 'City', 'Attempted'],
     ...feedMatches.map(x => [x.awb, x.id || '', x.brand, x.reason, x.state || 'open', x.status || '', x.amount, x.city, x.time])])
 }
+function editAccess() {
+    if (!data.readOnlyTms) return changeAccess({logout:true})
+    popup('Unlock sandbox edits', `<form onsubmit="event.preventDefault();changeAccess({code:this.elements.code.value.trim()})">
+        <label>Access code<input type="password" name="code" autocomplete="off" required></label>
+        <p>Use sample data only. Edits are shared with other visitors.</p>
+        <p id="accessError" role="alert"></p><button class="primary">Unlock edits</button></form>`)
+}
+async function changeAccess(body) {
+    try { await api('/sandbox/access',body); location.reload() }
+    catch(e) { if ($('#accessError')) $('#accessError').textContent=e.message; else notify(e.message) }
+}
 async function showFeed(force = false) {
     const token = version
-    $('header p').textContent = 'Track delivery failures in the TMS sandbox. New shows open NDRs detected in the last 24 hours.'
+    $('header p').textContent = data.hosted ? 'Shared training TMS. Changes are visible to all visitors. Use sample details only.' : 'Track delivery failures in the TMS sandbox. New shows open NDRs detected in the last 24 hours.'
     tmsDates()
     if (!$('#feedRows')) $('#page').textContent = 'Loading TMS records…'
     try {
@@ -291,7 +302,8 @@ async function showFeed(force = false) {
         updateSync(f)
         const metrics = tab === 3 ? cards([['Open NDRs', fmt(open.length), 'Current selection'], ['Closed NDRs', fmt(closed.length), 'Current selection'], ['TMS sync', esc(f.state), last]]) : ''
         const changes = f.changes || {}
-        $('#page').innerHTML = metrics + `<div class="between bar"><div class="tabs">${Object.entries(feedGroups).map(([label, items]) => `<button class="${label === feedGroup ? 'on' : ''}" onclick="feedGroup='${label}';feedPage=0;render()">${label} (${fmt(items.length)})</button>`).join('')}</div>
+        const access = data.editorEnabled ? `<button class="mini" onclick="editAccess()">${data.readOnlyTms?'Unlock edits':'Lock edits'}</button>` : ''
+        $('#page').innerHTML = metrics + `<div class="between bar"><div class="tabs">${Object.entries(feedGroups).map(([label, items]) => `<button class="${label === feedGroup ? 'on' : ''}" onclick="feedGroup='${label}';feedPage=0;render()">${label} (${fmt(items.length)})</button>`).join('')}</div>${access}
         <div class="tools"><button onclick="showSandbox=false;render()">Demo data</button><button onclick="exportFeed()">${icon(11)}Export CSV</button><button class="primary" onclick="this.disabled=true;showFeed(true)" ${f.state === 'Syncing' ? 'disabled' : ''}>${icon(14)}Sync TMS</button></div></div>
         <article class="list"><div class="between controls"><div class="tools"><label class="search">${icon(13)}<input type="search" placeholder="Search AWB, customer, brand or city" aria-label="Search sandbox" value="${esc(feedQuery)}" oninput="feedQuery=this.value;feedPage=0;drawFeed()"></label>
         <select aria-label="Failure reason" onchange="feedReason=this.value;feedPage=0;drawFeed()"><option value="">All Failure Reasons</option>${Object.entries(reasons).map(([k, v]) => `<option value="${k}" ${feedReason === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>

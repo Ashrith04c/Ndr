@@ -1,4 +1,4 @@
-import os,hmac,json,time,threading,subprocess
+import os,hmac,json,time,threading,subprocess,hashlib,secrets
 from urllib.parse import urlsplit
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -37,6 +37,33 @@ async def lifetime(app):
         done.set()
 app=FastAPI(lifespan=lifetime,docs_url=None,redoc_url=None,openapi_url=None)
 public_url = os.getenv('RENDER_EXTERNAL_URL','').rstrip('/')
+editor_hash = os.getenv('SANDBOX_EDITOR_SHA256','')
+editor_sessions = {}
+editor_cookie = '__Host-ndr-editor'
+
+def can_edit(req):
+    return not public_url or bool(editor_hash and
+        editor_sessions.get(req.cookies.get(editor_cookie,''),0)>time.monotonic())
+
+@app.post('/sandbox/access')
+async def access(request:Request,body:dict):
+    if not public_url:raise HTTPException(404)
+    token=request.cookies.get(editor_cookie,'')
+    editor_sessions.pop(token,None)
+    res=JSONResponse({'ok':True})
+    if body.get('logout'):
+        res.delete_cookie(editor_cookie,secure=True,httponly=True,samesite='strict')
+        return res
+    digest=hashlib.sha256(str(body.get('code','')).encode()).hexdigest()
+    if not editor_hash or not hmac.compare_digest(digest,editor_hash):
+        raise HTTPException(403,'Invalid sandbox access code')
+    now=time.monotonic()
+    for key,expiry in list(editor_sessions.items()):
+        if expiry<=now:editor_sessions.pop(key,None)
+    token=secrets.token_urlsafe(32)
+    editor_sessions[token]=now+14400
+    res.set_cookie(editor_cookie,token,secure=True,httponly=True,samesite='strict',max_age=14400)
+    return res
 @app.get('/healthz')
 def health():
     return PlainTextResponse('ok')
@@ -54,8 +81,8 @@ async def guard(req,call_next):
             return Response(status_code=415)
         if req.url.path.startswith(('/webhooks/', '/api/eval/')):
             return Response(status_code=404)
-        if req.url.path.startswith('/tms/') and req.method != 'GET' and req.url.path != '/tms/feed':
-            return JSONResponse({'detail':'Read-only training sandbox'},status_code=403)
+        if req.method=='POST' and req.url.path not in ('/tms/feed','/sandbox/access') and not can_edit(req):
+            return JSONResponse({'detail':'Unlock sandbox edits in NDR Management first.'},status_code=403)
     elif req.url.path!='/webhooks/whatsapp':
         host=req.headers.get('host','')
         if host.split(':')[0] not in ('localhost','127.0.0.1','testserver'):return Response(status_code=403)
@@ -199,7 +226,7 @@ async def legacy(path:str,request:Request):
     if not path:
         data=await asyncio.to_thread(bridge.summary,desk.db,res.json())
         if public_url:
-            data.update(hosted=True,readOnlyTms=True)
+            data.update(hosted=True,readOnlyTms=not can_edit(request),editorEnabled=bool(editor_hash))
         if desk.live:
             data['tmsFeed']=feed.status()
             chats=await asyncio.to_thread(desk_chat.listing,desk)
