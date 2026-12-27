@@ -202,3 +202,13 @@ These results cover the supplied examples and recorded tests. Hidden evaluation 
 - Provider usage is logged in the evaluation reports. End-to-end rupee cost per rescue, per-brand policies and outbound voice calls remain future work.
 
 [Architecture](docs/architecture.md) · [Agent workflow](rescue/graph.py) · [TMS client](rescue/tms.py) · [Metrics](rescue/metrics.py) · [Dashboard](public-demo/app.js)
+
+## Full video demo
+
+**[▶ Watch ReDeliver AI in action](https://media.githubusercontent.com/media/Ashrith04c/Ndr/main/docs/ReDeliver-Full-Demo.mp4)** · 6 minutes · MP4 · 50.8 MiB
+
+Follow a failed delivery through rescheduling, payment options and recovery reports. The second half covers the simulator, Evaluation Lab and sample dashboard.
+
+[![Play the full ReDeliver AI walkthrough](docs/screenshots/booking.png)](https://media.githubusercontent.com/media/Ashrith04c/Ndr/main/docs/ReDeliver-Full-Demo.mp4)
+
+[Download the MP4](https://github.com/Ashrith04c/Ndr/raw/refs/heads/main/docs/ReDeliver-Full-Demo.mp4?download=1) · [Follow the written walkthrough](DEMO.md)
