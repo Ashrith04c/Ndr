@@ -2,7 +2,7 @@ import httpx,time,json
 from urllib.parse import quote
 from .store import digest
 from . import audit, verification
-BASE='https://em6eedf3kv.ap-south-1.awsapprunner.com/v1/'
+BASE='https://d2fx6o52qv8n2b.cloudfront.net/v1/'
 PATH={'address_update':'address','reattempt':'reattempt','prepaid':'payment-mode','rto':'rto','opt_out':'opt-out'}
 class TMS:
     def __init__(self,key,store,http=None):
