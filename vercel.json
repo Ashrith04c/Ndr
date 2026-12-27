@@ -1,0 +1,15 @@
+{
+  "framework": null,
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build:ui && node build-vercel.mjs",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/api", "destination": "/api/desk?route=api" },
+    { "source": "/api/:id(DLV[0-9]+)", "destination": "/api/desk?route=api/:id" },
+    { "source": "/lab/:path*", "destination": "/api/desk?route=lab/:path*" },
+    { "source": "/tms/:path*", "destination": "/api/desk?route=tms/:path*" },
+    { "source": "/config", "destination": "/api/desk?route=config" },
+    { "source": "/sync", "destination": "/api/desk?route=sync" },
+    { "source": "/healthz", "destination": "/api/desk?route=healthz" }
+  ]
+}
