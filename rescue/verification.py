@@ -3,6 +3,8 @@ import time
 from urllib.parse import quote
 from . import audit
 from .store import digest
+from .messages import say
+from .nlu import days
 
 
 def matches(ship,action,body):
@@ -18,6 +20,7 @@ def matches(ship,action,body):
         actual=ship.get('address') or {}
         fields=('line1','landmark','city','pincode')
     elif action=='reattempt':
+        if ship.get('status') not in ('REATTEMPT_SCHEDULED','DELIVERED'):return False
         actual=ship.get('next_attempt') or {}
         fields=('date','slot')
     else:
@@ -76,12 +79,31 @@ def verified_write(api,s):
     return ok
 
 
-def finish(s):
+def await_reattempt(s, *, append=False):
+    """Keep the verified address write. A new slot needs its own confirmation."""
+    now=time.time() if append else s['now']
+    dates=days(now)
+    s.update(address_corrected=True,step='awaiting_reattempt',workflow='reattempt',
+             confirmed=False,pending=None,fields={},schedule={},draft={},
+             missing=['date','slot'],options=dates,valid_dates=dates,
+             takeover=False,due=None,now=now)
+    message=say(s,'address_saved')
+    if append:
+        s['messages'].append(dict(role='assistant',text=message,at=now))
+        s['timeline'].append(dict(now=now,event='slot_requested',intent='reattempt',
+                                  step=s['step'],outcome=s['outcome'],tms_status=s['tms_status']))
+    else:
+        s['reply']=message
+
+
+def finish(s, *, recovered=False):
     op=s['requested']
     if op not in s['writes']:
         s['writes'].append(op)
     s.update(step='stopped' if s['opted_out'] else 'done',outcome=op['action'],
              tms_status='succeeded',takeover=False,due=None,options=[])
+    if op['action']=='address_update' and not s['opted_out']:
+        await_reattempt(s,append=recovered)
 
 
 def recover(api,s):
@@ -89,7 +111,7 @@ def recover(api,s):
     if s.get('requested') and s['tms_status']=='unverified':
         ok=verified_write(api,s)
         if ok:
-            finish(s)
+            finish(s,recovered=True)
         else:
             s['checks']=s.get('checks',0)+1
             s['due']=time.time()+min(300,30*2**s['checks']) if s['checks']<4 else None

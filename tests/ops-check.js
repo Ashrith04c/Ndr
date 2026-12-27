@@ -1,4 +1,4 @@
-﻿// Read-only check against a running sandbox desk. Run node tests/ops-check.js.
+// Read-only check against a running sandbox desk. Run node tests/ops-check.js.
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 
@@ -26,6 +26,16 @@ try {
         }
     }
     const navigate=i=>page.locator('nav button').nth(i).click()
+    const corrected=feed.rows.find(r=>r.chatStatus==='Awaiting reattempt')
+    if(corrected){
+        await page.getByLabel('Search sandbox').fill(corrected.awb)
+        const row=page.locator('#feedRows tr').filter({hasText:corrected.awb}).first()
+        await row.getByText('Awaiting reattempt',{exact:true}).waitFor()
+        await row.getByText('View Chat').click()
+        await page.locator('#msg').waitFor()
+        await page.locator('[data-option]').first().waitFor()
+        console.log('Verified open address follow-up and editable conversation.')
+    }
     for(const i of [0,4,5,6,7,8,3,1,2]){
         await navigate(i)
         await page.locator(['.opsCards','#feedRows','#conversation','#feedRows','.opsCards','.opsCards','#syncSetting','#labForm','#runLab'][i]).first().waitFor()

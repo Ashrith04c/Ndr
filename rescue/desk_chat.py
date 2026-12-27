@@ -8,6 +8,29 @@ from . import bridge, nlu, audit, verification
 from .messages import choices
 
 
+ACTIVE=('Waiting','Agent','Needs agent','Awaiting reattempt')
+
+
+def resume_addresses(desk,feed):
+    """Upgrade verified local chats without submitting or sending anything."""
+    opened={row['id'] for row in (feed.snapshot or {}).get('rows',[])}
+    def eligible(s):
+        receipt=s.get('receipt') or {}
+        return (s['shipment']['ndr'] in opened and s['step']=='done' and
+                s.get('outcome')=='address_update' and s.get('tms_status')=='succeeded'
+                and s.get('verification')=='verified' and receipt.get('status')=='NDR'
+                and not (s.get('address_corrected') or s.get('opted_out') or receipt.get('optedOut')))
+    for item in sessions(desk):
+        if not eligible(item):continue
+        with desk.db.lock('session:'+item['id']):
+            s=load(desk,item['id'])
+            if not eligible(s):continue
+            if desk.db.get('blocked',desk.live.tenant+':'+s['shipment']['awb']):continue
+            if s.get('contact_key') and desk.db.get('blocked',s['contact_key']):continue
+            verification.await_reattempt(s,append=True)
+            desk.db.save(s)
+
+
 def bucket(desk):
     if not desk.live:
         raise HTTPException(503, 'TMS unavailable')
@@ -27,6 +50,8 @@ def summary(s, detail=False):
         ndr=ship['ndr'], brand=ship['brand'], city=ship['city'], amount=ship['amount'],
         mode=ship['mode'], attempt=ship['attempt'], reason=s['reason'],
         time=int(s['timeline'][0]['now']*1000), tms=s['tms_status']), detail)
+    if s.get('address_corrected') and result['status']=='Waiting':
+        result['status']='Awaiting reattempt'
     if s.get('outcome')=='prepaid' and (s.get('receipt') or {}).get('mode')!='PREPAID':
         result['status']='Payment pending'
     if s['step']=='review' or (s['step']=='done' and s.get('verification') in ('mismatch','unavailable')):
@@ -45,6 +70,7 @@ def write_label(s):
     if s['tms_status']=='unverified':return 'Needs verification'
     if s.get('opted_out'):return 'Opted out'
     if (s.get('receipt') or {}).get('mode')=='PREPAID_PENDING':return 'Link sent · payment pending'
+    if s.get('address_corrected') and s['step']!='done':return 'Address updated'
     return {'address_update':'Address updated','prepaid':'Payment link requested',
             'reattempt':'Reattempt scheduled','rto':'RTO confirmed'}.get(s['outcome'])
 
@@ -109,7 +135,7 @@ def detail(desk,feed,sid):
     row=next((x for x in (feed.snapshot or {}).get('closed',[]) if x.get('id')==result['ndr']),None)
     if row:
         result['currentStatus']=row.get('status') or 'Closed'
-        if result['status'] in ('Waiting','Agent','Needs agent'):
+        if result['status'] in ACTIVE:
             result['status']='Closed'
     return result
 
@@ -171,7 +197,7 @@ def turn(desk,feed,sid,body):
     if event in ('message','operator') and not (text or button):
         raise HTTPException(400,'Enter a reply')
     stop=event=='message' and nlu.stop(text)
-    if not stop and detail(desk,feed,sid)['status'] not in ('Waiting','Agent','Needs agent'):
+    if not stop and detail(desk,feed,sid)['status'] not in ACTIVE:
         raise HTTPException(409,'Conversation already closed or awaiting review')
     if s['takeover'] and button:
         raise HTTPException(409,'Resume automation first')
@@ -180,7 +206,7 @@ def turn(desk,feed,sid,body):
             result=desk.turn(sid,event,text,button,revision=body['revision'])
     except ValueError:
         raise HTTPException(409,'Invalid or stale action. Reopen the conversation.')
-    if result['tms_status'] in ('succeeded','unverified'):
+    if result['tms_status'] in ('succeeded','unverified') and result.get('write_key')!=s.get('write_key'):
         feed.refresh()
     return detail(desk,feed,sid)
 

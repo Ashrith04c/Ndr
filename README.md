@@ -4,6 +4,8 @@ An agent that helps recover failed cash-on-delivery orders. It chats with the cu
 
 **Why it matters:** each failed delivery that returns to the seller (RTO) costs the brand ₹150 to ₹200.
 
+Read the [pilot discovery note](docs/discovery.md) for the current workflow, scope, four-week targets and risks.
+
 ## How it works
 
 ```text
@@ -20,6 +22,10 @@ TMS failed-delivery event → agent → web chat → customer confirms → TMS u
 - Chat simulator and evaluation lab for the sample conversations
 
 WhatsApp is **simulated with a web chat**. Real WhatsApp needs separate setup (see `docs/whatsapp.md`).
+
+## Address correction in the TMS desk
+
+After the customer confirms a corrected address, the desk verifies the saved address and shows **Awaiting reattempt**. Open **View Chat**, choose a date and time, then confirm the proposed slot. The desk counts the rescue when the TMS confirms the booking and matching slot. An address change alone earns no rescue or protected COD credit. The standalone simulator still accepts address correction as a complete evaluation outcome.
 
 ## Quick start
 

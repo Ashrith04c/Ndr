@@ -30,7 +30,8 @@ def setup(monkeypatch):
         if action=='rto':ship.update(status='RTO_CONFIRMED')
         if action=='payment-mode':ship.update(payment_mode='PREPAID_PENDING')
         if action=='opt-out':ship.update(opted_out=True)
-        ship['timeline']=[{'event':'PAYMENT_LINK_SENT' if action=='payment-mode' else 'reattempt_scheduled','at':'today'}]
+        event={'payment-mode':'PAYMENT_LINK_SENT','address':'ADDRESS_UPDATED','reattempt':'reattempt_scheduled'}.get(action,action)
+        ship['timeline'].append({'event':event,'at':'today'})
         return {'success':True}
     desk.live.request=request
     snapshot={'rows':[{'awb':'A','id':'N'}],'closed':[]}
@@ -283,3 +284,43 @@ def test_http_timeline_confirmation_and_rejection(setup,monkeypatch,reject):
     if reject:
         assert c['status']=='Review'
         assert len(writes)==1
+
+def corrected(setup):
+    c=chat.start(*setup[:2],'N')
+    c=turn(setup,c,'Flat 805, Tower B, Main Road, near Library, 560038')
+    assert c['pending']['action']=='address_update'
+    c=turn(setup,c,'confirm')
+    assert c['status']=='Awaiting reattempt' and c['options'] and not c['pending']
+    assert len(setup[2])==1 and setup[3]['status']=='NDR'
+    return c
+
+
+def test_address_then_independent_booking(setup):
+    desk,feed,writes,ship=setup
+    c=corrected(setup)
+    c=turn(setup,c,'yes')
+    assert len(writes)==1 and not c['pending']
+    c=turn(setup,c,button=c['options'][1]['id'])
+    c=turn(setup,c,button='afternoon')
+    assert c['pending']['action']=='reattempt' and len(writes)==1
+    result=turn(setup,c,'yes')
+    assert result['status']=='Rescued' and result['receipt']['status']=='REATTEMPT_SCHEDULED'
+    assert [e['event'] for e in result['receipt']['events']]==['ADDRESS_UPDATED','reattempt_scheduled']
+    with pytest.raises(HTTPException):turn(setup,c,'yes')
+    assert len(writes)==2 and writes[0][2]!=writes[1][2]
+
+
+def test_restore_once_and_stop(setup):
+    desk,feed,writes,ship=setup
+    c=corrected(setup)
+    s=chat.load(desk,c['id'])
+    s.pop('address_corrected')
+    s.update(step='done',options=[])
+    desk.db.save(s)
+    for _ in range(2):chat.resume_addresses(desk,feed)
+    fresh=chat.detail(desk,feed,c['id'])
+    assert fresh['revision']==c['revision']+1 and len(writes)==1
+    c=turn(setup,fresh,event='take')
+    assert c['takeover']
+    c=turn(setup,c,'STOP')
+    assert c['status']=='Stopped' and ship['opted_out'] and len(writes)==2

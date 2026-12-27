@@ -1,4 +1,4 @@
-﻿from datetime import date
+from datetime import date
 from types import SimpleNamespace
 import pytest
 from rescue import metrics
@@ -38,11 +38,11 @@ def test_tenant_metrics_and_median(monkeypatch):
     desk,feed,sessions=setup(monkeypatch)
     r=metrics.report(desk,feed)
     t=r['totals']
-    assert t['total']==6 and t['resolved']==3 and t['rescued']==2 and t['returned']==1
+    assert t['total']==6 and t['resolved']==2 and t['rescued']==1 and t['returned']==1
     assert t['paymentPending']==1 and t['review']==1 and t['stopped']==1
-    assert t['rescuePercent']==33.33 and t['medianSeconds']==120
-    assert t['simulated']==4 and t['contacted']==0 and t['cod']==1000
-    assert t['estimatedAvoided']==320
+    assert t['rescuePercent']==16.67 and t['medianSeconds']==360
+    assert t['simulated']==4 and t['contacted']==0 and t['cod']==500
+    assert t['estimatedAvoided']==160
     assert all(sum(g['total'] for g in groups)==6 for groups in r['groups'].values())
     sessions[0]['verification']='mismatch'
     assert metrics.report(desk,feed)['totals']['rescued']==1
@@ -69,6 +69,6 @@ def test_no_data_and_date_validation(monkeypatch):
 
 def test_resolution_uses_first_matching_event_after_failure():
     assert metrics.resolution_time([{'at':T-1000,'event':'REATTEMPT_SCHEDULED'},
-        {'at':T+15000,'event':'PAYMENT_LINK_SENT'},{'at':T+90000,'event':'ADDRESS_UPDATED'},
+        {'at':T+15000,'event':'PAYMENT_LINK_SENT'},{'at':T+20000,'event':'ADDRESS_UPDATED'},
         {'at':T+45000,'event':'REATTEMPT_SCHEDULED'}],T)==T+45000
 

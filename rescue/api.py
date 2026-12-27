@@ -27,7 +27,9 @@ REPORT_LOCK=threading.Lock()
 @asynccontextmanager
 async def lifetime(app):
     done=desk.workers()
-    if desk.live:feed.start(done)
+    if desk.live:
+        desk_chat.resume_addresses(desk,feed)
+        feed.start(done)
     try:
         yield
     finally:
@@ -180,7 +182,7 @@ async def legacy(path:str,request:Request):
         if desk.live:
             data['tmsFeed']=feed.status()
             chats=await asyncio.to_thread(desk_chat.listing,desk)
-            data['tmsChatCount']=sum(c['status'] in ('Waiting','Agent','Needs agent') for c in chats)
+            data['tmsChatCount']=sum(c['status'] in desk_chat.ACTIVE for c in chats)
         return data
     payload=await request.json() if request.method=='POST' else None
     return await asyncio.to_thread(bridge.legacy,desk,res.json(),payload)

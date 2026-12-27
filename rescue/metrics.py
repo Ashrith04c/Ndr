@@ -1,4 +1,4 @@
-﻿"""Operations metrics for the current TMS tenant. No generated demo records."""
+"""Operations metrics for the current TMS tenant. No generated demo records."""
 from collections import defaultdict
 from datetime import datetime
 from statistics import median
@@ -8,7 +8,7 @@ from . import desk_chat, whatsapp
 from .nlu import IST
 
 RETURNED={'RTO_CONFIRMED','RTO_INITIATED','RTO'}
-PROTECTED={'REATTEMPT_SCHEDULED','ADDRESS_UPDATED','DELIVERED','PREPAID','PAYMENT_RECEIVED'}
+PROTECTED={'REATTEMPT_SCHEDULED','DELIVERED','PREPAID','PAYMENT_RECEIVED'}
 
 
 def milliseconds(value):
@@ -54,9 +54,10 @@ def classify(row,chat):
     if action=='rto':return 'returned'
     if action=='opt_out':return 'stopped'
     if action=='prepaid' and receipt.get('mode')!='PREPAID':return 'paymentPending'
-    if action in ('address_update','reattempt','prepaid'):return 'rescued'
+    if action in ('reattempt','prepaid'):return 'rescued'
     if chat and chat.get('verification') in ('mismatch','unavailable','not_submitted'):return 'review'
     if chat and chat.get('takeover'):return 'escalated'
+    if action=='address_update':return 'active'
     if chat and chat['step'] not in ('closed','done','stopped'):return 'active'
     return 'other'
 
@@ -97,7 +98,7 @@ def report(desk,feed,start=None,end=None):
             resolved=resolution_time(receipt.get('events',[]),ts) or row.get('resolved_at')
             if not resolved and s:
                 resolved=next((milliseconds(e['now']) for e in s['timeline']
-                               if e.get('tms_status')=='succeeded'),None)
+                               if e.get('tms_status')=='succeeded' and e.get('outcome') in ('reattempt','prepaid','rto')),None)
         records.append(dict(kind=kind,phone=reached.get(key),simulated=bool(s and s['messages']),
             responded=bool(s and s.get('responded')),cod=(row.get('amount') or 0) if row.get('mode')=='COD' else 0,
             seconds=(resolved-ts)/1000 if resolved and resolved>=ts else None,

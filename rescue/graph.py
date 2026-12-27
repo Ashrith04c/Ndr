@@ -196,6 +196,10 @@ def confirm(s):
     p=s['pending']
     s.update(pending=None,options=[],confirmed=False,outcome=None)
     if not p or s['intent']!='yes':
+        if s.get('address_corrected') and s['workflow']=='reattempt':
+            s.update(schedule={},fields={},missing=['date','slot'],step='awaiting_reattempt',
+                     reply=say(s,'address_saved'),options=s['valid_dates'])
+            return
         s.update(step='listening',reply=say(s,'redirect'),options=['schedule','update','return','agent']);return
     if p['action']=='prepaid' and not s.get('upi_enabled',True):s['route']='handoff';return
     if p['action']=='reattempt' and p['date'] not in s['valid_dates']:
@@ -215,7 +219,7 @@ def execute(s):
             audit.record('Write '+p['action'],'error')
         if verification.verified_write(api,s):
             verification.finish(s)
-            if not s['opted_out']:s['reply']=say(s,'done')
+            if s['step']=='done':s['reply']=say(s,'done')
         elif not s['opted_out']:
             s.update(takeover=True,reply=say(s,'failed'))
         return
@@ -230,6 +234,10 @@ def execute(s):
         return
     s['writes'].append(p)
     if not s['opted_out']:s.update(outcome=p['action'],step='done',reply=say(s,'done'),options=[])
+    if s['channel']=='wa' and p['action']=='address_update' and not s['opted_out']:
+        s['reply']=''
+        if verification.check(client.get(),s):verification.await_reattempt(s)
+        else:s.update(tms_status='unverified',step='review',takeover=True,reply=say(s,'failed'))
 @node('scheduler')
 def scheduler(s):
     if s['due'] is None or s['responded'] or s['takeover'] or s['now']<s['due']:return
