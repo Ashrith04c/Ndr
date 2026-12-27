@@ -1,0 +1,38 @@
+﻿<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dellivery · NDR Rescue</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+    <aside>
+        <div class="logo">
+            <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                    <path d="M12 2 3 7v10l9 5 9-5V7z" />
+                    <path d="m8 12 3 3 5-6" stroke="#34d399" />
+                </svg></div>
+            <div>Dellivery<small>NDR Rescue</small></div><button class="collapse" aria-label="Toggle sidebar"
+                onclick="document.body.classList.toggle('compact')"></button>
+        </div>
+        <nav></nav>
+        <footer><button id="support" onclick="help()"></button><button class="profile" onclick="go(6)"><span
+                    class="avatar">RK</span><span><b>Rohan Kulkarni</b>
+                    <p>Operations Manager</p>
+                </span></button></footer>
+    </aside>
+    <main>
+        <header></header>
+        <div id="page">Loading shipments…</div>
+    </main>
+    <dialog>
+        <div id="content"></div>
+    </dialog>
+    <div role="status" id="notice"></div>
+    <script src="/app.js"></script>
+</body>
+
+</html>
